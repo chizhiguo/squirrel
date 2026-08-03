@@ -21,7 +21,7 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
   var enableNotifications = false
   var showStatusIcon: Bool = true
   var statusItem: NSStatusItem?
-  let updateController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+  let updateController = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
   var supportsGentleScheduledUpdateReminders: Bool {
     true
   }
@@ -154,7 +154,7 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
     squirrelTraits.setCString("Squirrel", to: \.distribution_code_name)
     squirrelTraits.setCString("鼠鬚管", to: \.distribution_name)
     squirrelTraits.setCString(Bundle.main.object(forInfoDictionaryKey: kCFBundleVersionKey as String) as! String, to: \.distribution_version)
-    squirrelTraits.setCString("rime.squirrel", to: \.app_name)
+    squirrelTraits.setCString("rime.squirrel-spacing", to: \.app_name)
     rimeAPI.setup(&squirrelTraits)
   }
 
@@ -232,10 +232,10 @@ final class SquirrelApplicationDelegate: NSObject, NSApplicationDelegate, SPUSta
     center.addObserver(forName: NSWorkspace.willPowerOffNotification, object: nil, queue: nil, using: workspaceWillPowerOff)
 
     let notifCenter = DistributedNotificationCenter.default()
-    notifCenter.addObserver(forName: .init("SquirrelReloadNotification"), object: nil, queue: nil, using: rimeNeedsReload)
-    notifCenter.addObserver(forName: .init("SquirrelSyncNotification"), object: nil, queue: nil, using: rimeNeedsSync)
-    notifCenter.addObserver(forName: .init("SquirrelToggleASCIIModeNotification"), object: nil, queue: nil, using: rimeToggleASCIIMode)
-    notifCenter.addObserver(forName: .init("SquirrelGetASCIIModeNotification"), object: nil, queue: nil, using: rimeGetASCIIMode)
+    notifCenter.addObserver(forName: .init("SquirrelSpacingReloadNotification"), object: nil, queue: nil, using: rimeNeedsReload)
+    notifCenter.addObserver(forName: .init("SquirrelSpacingSyncNotification"), object: nil, queue: nil, using: rimeNeedsSync)
+    notifCenter.addObserver(forName: .init("SquirrelSpacingToggleASCIIModeNotification"), object: nil, queue: nil, using: rimeToggleASCIIMode)
+    notifCenter.addObserver(forName: .init("SquirrelSpacingGetASCIIModeNotification"), object: nil, queue: nil, using: rimeGetASCIIMode)
     // Suspension behavior matters: the default coalescing holds notifications
     // back while the process is inactive, which is exactly the state Squirrel
     // enters when the user switches away — the icon would fail to hide until
@@ -374,7 +374,7 @@ private extension SquirrelApplicationDelegate {
   func updateStatusItemVisibility() {
     guard let statusItem = statusItem else { return }
     let currentInputSourceID = SquirrelInstaller.currentInputSourceID() ?? ""
-    statusItem.isVisible = currentInputSourceID.hasPrefix("im.rime.inputmethod.Squirrel")
+    statusItem.isVisible = currentInputSourceID.hasPrefix("local.jayden.inputmethod.SquirrelSpacing")
   }
 
   // macOS 26 does not call deactivateServer when the input source is switched
@@ -386,7 +386,7 @@ private extension SquirrelApplicationDelegate {
   // no-op.
   func finalizeStrandedComposition() {
     let currentInputSourceID = SquirrelInstaller.currentInputSourceID() ?? ""
-    guard !currentInputSourceID.hasPrefix("im.rime.inputmethod.Squirrel") else { return }
+    guard !currentInputSourceID.hasPrefix("local.jayden.inputmethod.SquirrelSpacing") else { return }
     if let inputController = panel?.inputController {
       inputController.deactivateServer(inputController.client())
     }

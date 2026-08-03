@@ -716,7 +716,7 @@ private extension SquirrelInputController {
     let status = isASCIIMode ? "ascii" : "nascii"
 
     DistributedNotificationCenter.default().postNotificationName(
-      .init("SquirrelASCIIModeResponse"),
+      .init("SquirrelSpacingASCIIModeResponse"),
       object: status
     )
   }
