@@ -551,16 +551,18 @@ private extension SquirrelPanel {
   }
 
   static func makeBackgroundView() -> NSView {
+    #if compiler(>=6.2)
     if #available(macOS 26.0, *) {
       let glassView = NSGlassEffectView()
       glassView.style = .clear
       return glassView
-    } else {
-      let visualEffectView = NSVisualEffectView()
-      visualEffectView.blendingMode = .behindWindow
-      visualEffectView.material = .hudWindow
-      visualEffectView.state = .active
-      return visualEffectView
     }
+    #endif
+
+    let visualEffectView = NSVisualEffectView()
+    visualEffectView.blendingMode = .behindWindow
+    visualEffectView.material = .hudWindow
+    visualEffectView.state = .active
+    return visualEffectView
   }
 }

@@ -113,6 +113,9 @@ final class SquirrelInputController: IMKInputController {
           let rimeModifiers = SquirrelKeycode.osxModifiersToRime(modifiers: modifiers)
           handled = processKey(rimeKeycode, modifiers: rimeModifiers)
           rimeUpdate()
+          if !handled {
+            insertAutoSpacingBeforePassThroughText(String(char))
+          }
         }
       }
 
@@ -561,9 +564,105 @@ private extension SquirrelInputController {
 
   func commit(string: String) {
     guard let client = client else { return }
-    client.insertText(string, replacementRange: .empty)
+    client.insertText(autoSpaced(string, for: client), replacementRange: .empty)
     preedit = ""
     hidePalettes()
+  }
+
+  func insertAutoSpacingBeforePassThroughText(_ string: String) {
+    guard let client,
+          shouldInsertAutoSpacing(before: string, for: client) else { return }
+    client.insertText(" ", replacementRange: .empty)
+  }
+
+  func autoSpaced(_ string: String, for client: IMKTextInput) -> String {
+    guard autoSpacingEnabled else { return string }
+
+    var result = ""
+    var previousClass: AutoSpacingCharacterClass?
+    for character in string {
+      let currentClass = autoSpacingClass(of: character)
+      if let previousClass, autoSpacingNeeded(between: previousClass, and: currentClass) {
+        result.append(" ")
+      }
+      result.append(character)
+      previousClass = currentClass
+    }
+
+    if shouldInsertAutoSpacing(before: result, for: client) {
+      result.insert(" ", at: result.startIndex)
+    }
+    return result
+  }
+
+  var autoSpacingEnabled: Bool {
+    NSApp.squirrelAppDelegate.config?.getBool("auto_spacing") ?? false
+  }
+
+  func shouldInsertAutoSpacing(before string: String, for client: IMKTextInput) -> Bool {
+    guard autoSpacingEnabled,
+          let firstCharacter = string.first,
+          let previousCharacter = characterBeforeInsertionPoint(in: client) else { return false }
+    return autoSpacingNeeded(between: autoSpacingClass(of: previousCharacter),
+                             and: autoSpacingClass(of: firstCharacter))
+  }
+
+  func characterBeforeInsertionPoint(in client: IMKTextInput) -> Character? {
+    let markedRange = client.markedRange()
+    let selectionRange = client.selectedRange()
+    let insertionLocation = markedRange.location != NSNotFound
+      ? markedRange.location
+      : selectionRange.location
+    guard insertionLocation != NSNotFound, insertionLocation > 0 else { return nil }
+
+    // Two UTF-16 code units cover both BMP characters and supplementary-plane
+    // CJK ideographs. The final Character is the one immediately before the
+    // insertion point even when the returned substring contains two BMP chars.
+    let length = min(insertionLocation, 2)
+    let range = NSRange(location: insertionLocation - length, length: length)
+    return client.attributedSubstring(from: range)?.string.last
+  }
+
+  func autoSpacingClass(of character: Character) -> AutoSpacingCharacterClass {
+    if character.unicodeScalars.contains(where: { scalar in
+      switch scalar.value {
+      case 0x3007,
+           0x3400...0x4DBF,
+           0x4E00...0x9FFF,
+           0xF900...0xFAFF,
+           0x20000...0x2FA1F:
+        true
+      default:
+        false
+      }
+    }) {
+      return .cjk
+    }
+
+    if character.unicodeScalars.count == 1,
+       let scalar = character.unicodeScalars.first,
+       (scalar.value >= 0x30 && scalar.value <= 0x39 ||
+        scalar.value >= 0x41 && scalar.value <= 0x5A ||
+        scalar.value >= 0x61 && scalar.value <= 0x7A) {
+      return .asciiAlphaNumeric
+    }
+
+    if character.unicodeScalars.count == 1,
+       let scalar = character.unicodeScalars.first,
+       (scalar.value >= 0x21 && scalar.value <= 0x2F ||
+        scalar.value >= 0x3A && scalar.value <= 0x40 ||
+        scalar.value >= 0x5B && scalar.value <= 0x60 ||
+        scalar.value >= 0x7B && scalar.value <= 0x7E) {
+      return .asciiPunctuation
+    }
+    return .other
+  }
+
+  func autoSpacingNeeded(between left: AutoSpacingCharacterClass,
+                         and right: AutoSpacingCharacterClass) -> Bool {
+    left == .cjk && right == .asciiAlphaNumeric ||
+      left == .asciiAlphaNumeric && right == .cjk ||
+      left == .asciiPunctuation && right == .cjk
   }
 
   func show(preedit: String, selRange: NSRange, caretPos: Int) {
@@ -622,4 +721,11 @@ private extension SquirrelInputController {
     )
   }
 
+}
+
+private enum AutoSpacingCharacterClass {
+  case cjk
+  case asciiAlphaNumeric
+  case asciiPunctuation
+  case other
 }
