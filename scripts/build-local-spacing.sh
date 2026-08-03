@@ -48,14 +48,29 @@ cd "${repo_root}"
 /usr/bin/ditto "${official_app}" "${app}"
 /bin/rm "${app}/Contents/MacOS/Squirrel"
 /usr/bin/install -m 755 "${executable}" "${app}/Contents/MacOS/SquirrelSpacing"
-/bin/cp "${repo_root}/resources/Info.plist" "${app}/Contents/Info.plist"
 /bin/cp "${repo_root}/data/squirrel.yaml" "${app}/Contents/SharedSupport/squirrel.yaml"
 
+/usr/libexec/PlistBuddy -c "Set :TISInputSourceID local.jayden.inputmethod.SquirrelSpacing" "${app}/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier local.jayden.inputmethod.SquirrelSpacing" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleExecutable SquirrelSpacing" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleName SquirrelSpacing" "${app}/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 1.1.2-local.1" "${app}/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.1.2-local.1" "${app}/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Squirrel Spacing" "${app}/Contents/Info.plist"
-/usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string 13.0" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :InputMethodConnectionName SquirrelSpacing_Connection" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :InputMethodServerControllerClass SquirrelSpacing.SquirrelInputController" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :InputMethodServerDelegateClass SquirrelSpacing.SquirrelInputController" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :SUEnableAutomaticChecks false" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :SUEnableInstallerLauncherService false" "${app}/Contents/Info.plist"
+
+/usr/libexec/PlistBuddy -c "Copy :ComponentInputModeDict:tsInputModeListKey:im.rime.inputmethod.Squirrel.Hans :ComponentInputModeDict:tsInputModeListKey:local.jayden.inputmethod.SquirrelSpacing.Hans" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Copy :ComponentInputModeDict:tsInputModeListKey:im.rime.inputmethod.Squirrel.Hant :ComponentInputModeDict:tsInputModeListKey:local.jayden.inputmethod.SquirrelSpacing.Hant" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :ComponentInputModeDict:tsInputModeListKey:im.rime.inputmethod.Squirrel.Hans" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :ComponentInputModeDict:tsInputModeListKey:im.rime.inputmethod.Squirrel.Hant" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :ComponentInputModeDict:tsInputModeListKey:local.jayden.inputmethod.SquirrelSpacing.Hans:TISInputSourceID local.jayden.inputmethod.SquirrelSpacing.Hans" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :ComponentInputModeDict:tsInputModeListKey:local.jayden.inputmethod.SquirrelSpacing.Hant:TISInputSourceID local.jayden.inputmethod.SquirrelSpacing.Hant" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :ComponentInputModeDict:tsVisibleInputModeOrderedArrayKey:0 local.jayden.inputmethod.SquirrelSpacing.Hans" "${app}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :ComponentInputModeDict:tsVisibleInputModeOrderedArrayKey:1 local.jayden.inputmethod.SquirrelSpacing.Hant" "${app}/Contents/Info.plist"
 
 for localization in en zh-Hans zh-Hant; do
   strings_file="${app}/Contents/Resources/${localization}.lproj/InfoPlist.strings"
@@ -66,6 +81,15 @@ for localization in en zh-Hans zh-Hant; do
   esac
   /usr/bin/plutil -replace CFBundleDisplayName -string "${display_name}" "${strings_file}"
   /usr/bin/plutil -replace CFBundleName -string "${display_name}" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Copy :im.rime.inputmethod.Squirrel :local.jayden.inputmethod.SquirrelSpacing" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Copy :im.rime.inputmethod.Squirrel.Hans :local.jayden.inputmethod.SquirrelSpacing.Hans" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Copy :im.rime.inputmethod.Squirrel.Hant :local.jayden.inputmethod.SquirrelSpacing.Hant" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Delete :im.rime.inputmethod.Squirrel" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Delete :im.rime.inputmethod.Squirrel.Hans" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Delete :im.rime.inputmethod.Squirrel.Hant" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Set :local.jayden.inputmethod.SquirrelSpacing ${display_name}" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Set :local.jayden.inputmethod.SquirrelSpacing.Hans ${display_name}" "${strings_file}"
+  /usr/libexec/PlistBuddy -c "Set :local.jayden.inputmethod.SquirrelSpacing.Hant ${display_name}" "${strings_file}"
 done
 
 /usr/bin/codesign \
