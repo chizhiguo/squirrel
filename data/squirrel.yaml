@@ -13,7 +13,8 @@ keyboard_layout: last
 chord_duration: 0.1  # seconds
 
 # Add a half-width space at CJK/ASCII letter-or-digit boundaries and between
-# half-width punctuation followed by CJK text. Squirrel checks the character
+# half-width punctuation followed by CJK text, except @ / \ _ #, opening
+# brackets ( [ { <, and quotes " ' `. Squirrel checks the character
 # immediately before the current insertion point, so this also works after
 # moving the cursor in clients that expose surrounding text.
 auto_spacing: true

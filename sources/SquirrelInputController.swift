@@ -649,6 +649,7 @@ private extension SquirrelInputController {
 
     if character.unicodeScalars.count == 1,
        let scalar = character.unicodeScalars.first,
+       !"@/\\_#([{<\"'`".contains(character),
        (scalar.value >= 0x21 && scalar.value <= 0x2F ||
         scalar.value >= 0x3A && scalar.value <= 0x40 ||
         scalar.value >= 0x5B && scalar.value <= 0x60 ||
